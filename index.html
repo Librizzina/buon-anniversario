@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Super Francesco - 8 Dicembre Love Adventure</title>
+    <!-- Caricamento font arcade retrò da Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Stili personalizzati per atmosfera Arcade 8-bit / 16-bit */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #140c1c;
+            font-family: 'Press Start 2P', monospace;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            width: 100vw;
+            color: #fff;
+        }
+
+        /* Cornice cabinato / schermo CRT leggero */
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 16 / 9;
+            max-height: 82vh;
+            border: 4px solid #ff4d6d;
+            border-radius: 12px;
+            box-shadow: 0 0 30px rgba(255, 77, 109, 0.45), inset 0 0 20px rgba(0,0,0,0.6);
+            overflow: hidden;
+            background: #1a0f2e;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* Effetto scanlines sottile stile TV retrò */
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.14) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* Pulsanti arcade retrò */
+        .arcade-btn {
+            background: linear-gradient(180deg, #ff4d6d 0%, #c9184a 100%);
+            border: 3px solid #fff0f3;
+            box-shadow: 0 5px 0 #800f2f, 0 8px 15px rgba(0,0,0,0.5);
+            color: #fff;
+            text-shadow: 2px 2px 0 #590d22;
+            transition: transform 0.08s, box-shadow 0.08s;
+            cursor: pointer;
+        }
+
+        .arcade-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #800f2f, 0 3px 6px rgba(0,0,0,0.5);
+        }
+
+        .arcade-btn-secondary {
+            background: linear-gradient(180deg, #ffb703 0%, #fb8500 100%);
+            border: 3px solid #fff;
+            box-shadow: 0 4px 0 #9e2a2b;
+            color: #1d1e2c;
+            text-shadow: 1px 1px 0 rgba(255,255,255,0.5);
+        }
+
+        .arcade-btn-secondary:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #9e2a2b;
+        }
+
+        /* Controlli Touch Mobile */
+        .touch-btn {
+            background: rgba(255, 255, 255, 0.16);
+            border: 3px solid rgba(255, 255, 255, 0.55);
+            border-radius: 50%;
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            transition: background 0.1s, transform 0.1s;
+        }
+
+        .touch-btn.pressed, .touch-btn:active {
+            background: rgba(255, 77, 109, 0.65);
+            border-color: #fff;
+            transform: scale(0.93);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); text-shadow: 3px 3px 0 #800f2f, 0 0 15px #ff758f; }
+            50% { transform: scale(1.03); text-shadow: 3px 3px 0 #800f2f, 0 0 28px #ffb3c1; }
+        }
+
+        .title-anim {
+            animation: pulseGlow 2.2s infinite ease-in-out;
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .float-anim {
+            animation: floatSlow 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Intestazione compatta fuori dal canvas -->
+    <div class="w-full max-w-[960px] flex items-center justify-between px-3 py-1.5 text-[10px] sm:text-xs text-pink-200">
+        <div class="flex items-center gap-2">
+            <span class="text-rose-400">♥</span>
+            <span>ANTONELLA &amp; FRANCESCO</span>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="hidden sm:inline text-amber-300">VERONA • 8 DICEMBRE</span>
+            <button id="mute-btn" class="px-2.5 py-1 bg-rose-950/80 border border-rose-400/60 rounded text-[10px] hover:bg-rose-800 transition cursor-pointer" title="Attiva/Disattiva Musica">
+                🔊 AUDIO: ON
+            </button>
+        </div>
+    </div>
+
+    <!-- Contenitore Principale del Gioco -->
+    <div id="game-wrapper">
+        <canvas id="gameCanvas"></canvas>
+        <div class="scanlines"></div>
+
+        <!-- HUD Superiore in-game -->
+        <div id="hud" class="hidden absolute top-0 left-0 w-full p-3 sm:p-4 flex justify-between items-start pointer-events-none z-10 text-[10px] sm:text-xs md:text-sm drop-shadow-[2px_2px_0_rgba(0,0,0,0.85)]">
+            <div class="flex flex-col gap-1.5">
+                <div class="text-rose-300">FRANCESCO</div>
+                <div id="hud-score" class="text-white">000000</div>
+            </div>
+            <div class="flex items-center gap-3 sm:gap-5 bg-black/40 px-3 py-1.5 rounded-lg border border-white/20">
+                <div class="flex items-center gap-1.5 text-rose-400">
+                    <span>♥</span>
+                    <span id="hud-hearts" class="text-white">x00</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-amber-300">
+                    <span>🍕</span>
+                    <span id="hud-pizza" class="text-white">x0</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-amber-600">
+                    <span>🍦</span>
+                    <span id="hud-gelato" class="text-white">x0</span>
+                </div>
+            </div>
+            <div class="flex flex-col items-end gap-1.5">
+                <div class="text-amber-300">VERONA</div>
+                <div class="text-pink-200">08-12</div>
+            </div>
+        </div>
+
+        <!-- Indicatore Power-up attivo -->
+        <div id="powerup-banner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-900/90 via-rose-900/90 to-amber-900/90 border-2 border-amber-300 px-3 py-1 rounded-full text-[9px] sm:text-xs text-amber-200 z-10 pointer-events-none shadow-lg">
+            🍫 SCUDO CIOCCOLATO ATTIVO!
+        </div>
+
+        <!-- SCHERMATA INIZIALE (START SCREEN) -->
+        <div id="start-screen" class="absolute inset-0 bg-gradient-to-b from-[#1d0b2e]/90 via-[#3b123c]/85 to-[#1a091e]/95 flex flex-col items-center justify-center p-4 text-center z-20">
+            <div class="mb-2 px-3 py-1 bg-rose-500/20 border border-rose-400 rounded-full text-[9px] sm:text-xs text-rose-200 tracking-wider">
+                ★ EDIZIONE SPECIALE ANNIVERSARIO ★
+            </div>
+            
+            <h1 class="title-anim text-lg sm:text-2xl md:text-4xl text-rose-400 leading-snug mb-2">
+                SUPER FRANCESCO<br>
+                <span class="text-amber-300 text-sm sm:text-xl md:text-2xl">LOVE ADVENTURE</span>
+            </h1>
+
+            <div class="text-xs sm:text-sm md:text-base text-pink-100 mb-4 bg-black/40 px-4 py-1.5 rounded-lg border border-pink-400/30">
+                ♥ 8 DICEMBRE • VERONA ♥
+            </div>
+
+            <!-- Anteprima personaggi pixel art disegnata su mini canvas -->
+            <canvas id="previewCanvas" width="220" height="86" class="mb-4 rounded-lg border-2 border-pink-400/40 bg-[#241035]/80 w-[190px] sm:w-[220px] h-auto"></canvas>
+
+            <p class="max-w-md text-[9px] sm:text-[11px] text-pink-200/90 leading-relaxed mb-5 px-2">
+                Attraversa Verona al tramonto, raccogli cuoricini, pizza e gelato <span class="text-amber-300">(solo al cioccolato!)</span> per raggiungere Antonella al balcone!
+            </p>
+
+            <button id="start-btn" class="arcade-btn px-6 py-3 sm:px-8 sm:py-4 rounded-xl text-xs sm:text-base md:text-lg tracking-wider">
+                ▶ GIOCA / START
+            </button>
+
+            <div class="mt-4 text-[8px] sm:text-[10px] text-pink-300/80">
+                TASTIERA: FRECCE / WASD + SPAZIO • MOBILE: PULSANTI TOUCH
+            </div>
+        </div>
+
+        <!-- SCHERMATA FINALE ROMANTICA (VICTORY SCREEN) -->
+        <div id="victory-screen" class="hidden absolute inset-0 bg-[#1a071c]/80 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center z-30">
+            <div class="bg-[#2b0d2e]/95 border-4 border-rose-400 rounded-2xl p-4 sm:p-6 max-w-lg w-full shadow-[0_0_40px_rgba(255,77,109,0.7)] float-anim">
+                <div class="text-amber-300 text-xs sm:text-sm mb-2 tracking-widest">
+                    ★ 8 DICEMBRE ★
+                </div>
+                
+                <h2 class="text-base sm:text-xl md:text-2xl text-rose-400 leading-relaxed mb-3 drop-shadow-[2px_2px_0_#000]">
+                    “Buon anniversario,<br>amore mio!”
+                </h2>
+
+                <p class="text-[9px] sm:text-xs text-pink-100 leading-relaxed mb-4">
+                    Francesco &amp; Antonella insieme a Verona,<br>dove tutto è iniziato con il nostro primo bacio. ♥
+                </p>
+
+                <!-- Riepilogo oggetti raccolti -->
+                <div class="grid grid-cols-3 gap-2 bg-black/40 p-3 rounded-xl border border-pink-400/30 mb-5 text-[9px] sm:text-xs">
+                    <div class="flex flex-col items-center gap-1">
+                        <span class="text-rose-400 text-sm sm:text-base">♥</span>
+                        <span class="text-pink-200">CUORI</span>
+                        <span id="final-hearts" class="text-white font-bold">0</span>
+                    </div>
+                    <div class="flex flex-col items-center gap-1">
+                        <span class="text-sm sm:text-base">🍕</span>
+                        <span class="text-pink-200">PIZZE</span>
+                        <span id="final-pizza" class="text-white font-bold">0</span>
+                    </div>
+                    <div class="flex flex-col items-center gap-1">
+                        <span class="text-sm sm:text-base">🍦</span>
+                        <span class="text-pink-200">CIOCCOLATO</span>
+                        <span id="final-gelato" class="text-white font-bold">0</span>
+                    </div>
+                </div>
+
+                <div class="text-xs sm:text-sm text-amber-300 mb-4">
+                    PUNTEGGIO FINALE: <span id="final-score" class="text-white">0</span>
+                </div>
+
+                <button id="replay-btn" class="arcade-btn px-5 py-3 rounded-xl text-[10px] sm:text-xs">
+                    ↺ RIGIOCA AVVENTURA
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controlli Touch On-Screen per Smartphone/Tablet (e cliccabili anche col mouse) -->
+    <div id="touch-controls" class="w-full max-w-[960px] flex justify-between items-center px-4 py-2 sm:py-3 mt-1">
+        <!-- D-Pad Sinistra / Destra -->
+        <div class="flex items-center gap-3 sm:gap-4">
+            <button id="btn-left" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 text-lg sm:text-xl" aria-label="Sinistra">
+                ◀
+            </button>
+            <button id="btn-right" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 text-lg sm:text-xl" aria-label="Destra">
+                ▶
+            </button>
+        </div>
+
+        <div class="hidden md:block text-[9px] text-pink-300/60 text-center">
+            SALTA SUI BLOCCHI "?" PER PIZZA E GELATO AL CIOCCOLATO!
+        </div>
+
+        <!-- Pulsante Salto -->
+        <div>
+            <button id="btn-jump" class="touch-btn w-16 h-16 sm:w-18 sm:h-18 text-xs sm:text-sm font-bold bg-rose-500/30 border-rose-300" aria-label="Salta">
+                SALTA
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * SUPER FRANCESCO LOVE ADVENTURE - 8 DICEMBRE (VERONA EDITION)
+         * Motore di gioco Arcade 2D, Sintetizzatore Audio Web Audio API e Pixel Art
+         * ============================================================================
+         */
+
+        // --- 1. SINTETIZZATORE AUDIO CHIPTUNE (WEB AUDIO API) ---
+        class RetroAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.bgmInterval = null;
+                this.isPlayingMusic = false;
+                this.noteIndex = 0;
+                // Melodia dolce e allegra stile 8-bit
+                this.melody = [
+                    { f: 523.25, d: 0.18 }, { f: 659.25, d: 0.18 }, { f: 783.99, d: 0.18 }, { f: 1046.50, d: 0.36 },
+                    { f: 880.00, d: 0.18 }, { f: 783.99, d: 0.18 }, { f: 659.25, d: 0.36 },
+                    { f: 587.33, d: 0.18 }, { f: 698.46, d: 0.18 }, { f: 880.00, d: 0.18 }, { f: 987.77, d: 0.36 },
+                    { f: 783.99, d: 0.18 }, { f: 659.25, d: 0.18 }, { f: 523.25, d: 0.36 },
+                    { f: 659.25, d: 0.18 }, { f: 783.99, d: 0.18 }, { f: 880.00, d: 0.25 }, { f: 783.99, d: 0.18 },
+                    { f: 698.46, d: 0.18 }, { f: 659.25, d: 0.18 }, { f: 587.33, d: 0.36 },
+                    { f: 523.25, d: 0.18 }, { f: 587.33, d: 0.18 }, { f: 659.25, d: 0.18 }, { f: 783.99, d: 0.18 },
+                    { f: 659.25, d: 0.25 }, { f: 523.25, d: 0.45 }
+                ];
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playTone(freq, duration, type = 'square', volume = 0.08, slideTo = null) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    const now = this.ctx.currentTime;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (slideTo) {
+                        osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+                    }
+                    gain.gain.setValueAtTime(volume, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) {
+                    // Ignora eventuali errori audio su browser restrittivi
+                }
+            }
+
+            playJump() {
+                this.playTone(260, 0.18, 'square', 0.09, 620);
+            }
+
+            playHeart() {
+                this.playTone(987.77, 0.08, 'sine', 0.11);
+                setTimeout(() => this.playTone(1318.51, 0.16, 'sine', 0.11), 65);
+            }
+
+            playBlockHit() {
+                this.playTone(180, 0.1, 'triangle', 0.12, 90);
+            }
+
+            playPowerupAppear() {
+                const notes = [440, 554, 659, 880];
+                notes.forEach((n, i) => {
+                    setTimeout(() => this.playTone(n, 0.09, 'square', 0.08), i * 55);
+                });
+            }
+
+            playPowerupCollect() {
+                const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+                notes.forEach((n, i) => {
+                    setTimeout(() => this.playTone(n, 0.12, 'triangle', 0.12), i * 60);
+                });
+            }
+
+            playStomp() {
+                this.playTone(320, 0.14, 'sawtooth', 0.1, 110);
+            }
+
+            playHurt() {
+                this.playTone(300, 0.15, 'sawtooth', 0.12, 140);
+                setTimeout(() => this.playTone(220, 0.25, 'sawtooth', 0.12, 95), 140);
+            }
+
+            playVictory() {
+                this.stopMusic();
+                const fanfare = [
+                    { f: 523.25, t: 0, d: 0.15 },
+                    { f: 659.25, t: 150, d: 0.15 },
+                    { f: 783.99, t: 300, d: 0.15 },
+                    { f: 1046.50, t: 450, d: 0.35 },
+                    { f: 880.00, t: 820, d: 0.18 },
+                    { f: 1046.50, t: 1020, d: 0.65 }
+                ];
+                fanfare.forEach(n => {
+                    setTimeout(() => this.playTone(n.f, n.d, 'square', 0.11), n.t);
+                });
+            }
+
+            startMusic() {
+                this.init();
+                if (this.isPlayingMusic) return;
+                this.isPlayingMusic = true;
+                this.noteIndex = 0;
+
+                const scheduleNext = () => {
+                    if (!this.isPlayingMusic) return;
+                    const note = this.melody[this.noteIndex % this.melody.length];
+                    if (!this.muted) {
+                        this.playTone(note.f, note.d * 0.9, 'triangle', 0.045);
+                        // Basso armonico leggero ogni 2 note
+                        if (this.noteIndex % 2 === 0) {
+                            this.playTone(note.f / 2, note.d * 1.4, 'sine', 0.04);
+                        }
+                    }
+                    this.noteIndex++;
+                    this.bgmInterval = setTimeout(scheduleNext, note.d * 1000 + 35);
+                };
+                scheduleNext();
+            }
+
+            stopMusic() {
+                this.isPlayingMusic = false;
+                if (this.bgmInterval) {
+                    clearTimeout(this.bgmInterval);
+                    this.bgmInterval = null;
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+        }
+
+        const audio = new RetroAudio();
+
+        // --- 2. CONFIGURAZIONE CANVAS E STATO GLOBALE ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Risoluzione logica interna 16:9 nitida stile arcade 16-bit
+        const GAME_WIDTH = 800;
+        const GAME_HEIGHT = 450;
+        canvas.width = GAME_WIDTH;
+        canvas.height = GAME_HEIGHT;
+
+        const GRAVITY = 0.58;
+        const LEVEL_LENGTH = 3700;
+        const GROUND_Y = 382;
+
+        let gameState = 'START'; // 'START', 'PLAYING', 'VICTORY'
+        let cameraX = 0;
+        let frameCount = 0;
+
+        // Statistiche partita
+        let stats = {
+            score: 0,
+            hearts: 0,
+            pizzas: 0,
+            gelatos: 0
+        };
+
+        // Input tastiera & touch
+        const keys = {
+            left: false,
+            right: false,
+            up: false
+        };
+
+        // --- 3. DISEGNO SPRITE PIXEL ART PERSONALIZZATI ---
+
+        // Disegna Francesco (moro, con barba curata, maglietta amaranto/blu casual e jeans)
+        function drawFrancesco(ctx, x, y, w, h, facingRight, walkFrame, isJumping, hasShield, invulnTimer) {
+            if (invulnTimer > 0 && Math.floor(invulnTimer / 4) % 2 === 0) return;
+
+            ctx.save();
+            ctx.translate(Math.round(x + w / 2), Math.round(y));
+            if (!facingRight) {
+                ctx.scale(-1, 1);
+            }
+
+            // Scudo Cioccolato d'Amore attorno a Francesco
+            if (hasShield) {
+                ctx.strokeStyle = frameCount % 10 < 5 ? '#ffd166' : '#ff758f';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, h / 2, w * 0.72, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            const px = 3; // dimensione pixel unitario
+            const ox = -18; // offset centrale (12px * 3 = 36)
+
+            // Capelli mori folti
+            ctx.fillStyle = '#1b110c';
+            ctx.fillRect(ox + 2 * px, 0, 8 * px, 2 * px);
+            ctx.fillRect(ox + 1 * px, 1 * px, 10 * px, 2 * px);
+            ctx.fillRect(ox + 1 * px, 3 * px, 2 * px, 2 * px); // basetta
+
+            // Viso (carnagione calda)
+            ctx.fillStyle = '#f4c29f';
+            ctx.fillRect(ox + 3 * px, 2 * px, 7 * px, 5 * px);
+
+            // Occhio espressivo
+            ctx.fillStyle = '#111';
+            ctx.fillRect(ox + 8 * px, 3 * px, 1.5 * px, 1.5 * px);
+
+            // Barba mora curata (guance, mento e baffi!)
+            ctx.fillStyle = '#231712';
+            ctx.fillRect(ox + 2 * px, 4 * px, 2 * px, 3 * px); // barba guancia
+            ctx.fillRect(ox + 3 * px, 6 * px, 7 * px, 2 * px); // mento
+            ctx.fillRect(ox + 6 * px, 5 * px, 4 * px, 1 * px); // baffi
+            // Bocca sorridente tra barba e baffi
+            ctx.fillStyle = '#e07a5f';
+            ctx.fillRect(ox + 7 * px, 5.8 * px, 2 * px, 0.7 * px);
+
+            // Maglietta casual bordeaux/rossa con cuoricino sul petto
+            ctx.fillStyle = '#c9184a';
+            ctx.fillRect(ox + 2 * px, 8 * px, 8 * px, 5 * px);
+            // Cuoricino giallo/rosa sulla maglia
+            ctx.fillStyle = '#ffb3c1';
+            ctx.fillRect(ox + 7 * px, 9 * px, 2 * px, 2 * px);
+
+            // Braccio in movimento
+            ctx.fillStyle = '#f4c29f';
+            const armOffset = isJumping ? -2 : (Math.sin(walkFrame * 0.4) * 2);
+            ctx.fillRect(ox + 4 * px, 9 * px + armOffset, 2.5 * px, 3 * px);
+
+            // Jeans blu scuro + scarpe animati
+            ctx.fillStyle = '#1d3557';
+            if (isJumping) {
+                ctx.fillRect(ox + 2 * px, 13 * px, 3.5 * px, 3 * px);
+                ctx.fillRect(ox + 6.5 * px, 12.5 * px, 3.5 * px, 3 * px);
+                // Scarpe
+                ctx.fillStyle = '#f8f9fa';
+                ctx.fillRect(ox + 2 * px, 16 * px, 4 * px, 1.5 * px);
+                ctx.fillRect(ox + 6.5 * px, 15.5 * px, 4 * px, 1.5 * px);
+            } else {
+                const step = Math.sin(walkFrame * 0.45) * 3;
+                ctx.fillRect(ox + 2.5 * px + step, 13 * px, 3 * px, 3.5 * px);
+                ctx.fillRect(ox + 6.5 * px - step, 13 * px, 3 * px, 3.5 * px);
+                // Scarpe
+                ctx.fillStyle = '#f8f9fa';
+                ctx.fillRect(ox + 2.5 * px + step, 16.5 * px, 3.8 * px, 1.5 * px);
+                ctx.fillRect(ox + 6.5 * px - step, 16.5 * px, 3.8 * px, 1.5 * px);
+            }
+
+            ctx.restore();
+        }
+
+        // Disegna Antonella (dolce personaggio femminile al traguardo di Verona)
+        function drawAntonella(ctx, x, y, w, h, frame) {
+            ctx.save();
+            ctx.translate(Math.round(x + w / 2), Math.round(y));
+            // Guarda verso sinistra (verso Francesco che arriva!)
+            ctx.scale(-1, 1);
+
+            const px = 3;
+            const ox = -18;
+            const bounce = Math.abs(Math.sin(frame * 0.08)) * 2;
+
+            // Capelli lunghi castano scuro fluenti
+            ctx.fillStyle = '#2b1810';
+            ctx.fillRect(ox + 1 * px, 1 * px - bounce, 9 * px, 3 * px);
+            ctx.fillRect(ox + 0.5 * px, 3 * px - bounce, 3 * px, 8 * px); // chioma dietro
+
+            // Viso dolce
+            ctx.fillStyle = '#f7cbb2';
+            ctx.fillRect(ox + 3 * px, 2.5 * px - bounce, 6.5 * px, 5 * px);
+
+            // Occhio e ciglia
+            ctx.fillStyle = '#111';
+            ctx.fillRect(ox + 7.5 * px, 4 * px - bounce, 1.5 * px, 1.5 * px);
+            // Guancia rosata
+            ctx.fillStyle = '#ff758f';
+            ctx.fillRect(ox + 6.5 * px, 5.5 * px - bounce, 1.5 * px, 1 * px);
+            // Sorriso
+            ctx.fillStyle = '#d90429';
+            ctx.fillRect(ox + 7.5 * px, 6.2 * px - bounce, 1.5 * px, 0.8 * px);
+
+            // Vestito romantico rosa/corallo
+            ctx.fillStyle = '#ff4d6d';
+            ctx.fillRect(ox + 2.5 * px, 8 * px - bounce, 7 * px, 4 * px);
+            // Gonna svasata
+            ctx.fillStyle = '#ff758f';
+            ctx.fillRect(ox + 1.5 * px, 12 * px - bounce, 9 * px, 3.5 * px);
+
+            // Braccio che saluta felice
+            ctx.fillStyle = '#f7cbb2';
+            const wave = Math.sin(frame * 0.2) * 2.5;
+            ctx.fillRect(ox + 8.5 * px, 7.5 * px - bounce + wave, 2.5 * px, 2.5 * px);
+
+            // Gambine e scarpette
+            ctx.fillStyle = '#f7cbb2';
+            ctx.fillRect(ox + 3.5 * px, 15.5 * px - bounce, 2 * px, 2 * px);
+            ctx.fillRect(ox + 6.5 * px, 15.5 * px - bounce, 2 * px, 2 * px);
+            ctx.fillStyle = '#fff0f3';
+            ctx.fillRect(ox + 3.5 * px, 17 * px - bounce, 2.5 * px, 1 * px);
+            ctx.fillRect(ox + 6.5 * px, 17 * px - bounce, 2.5 * px, 1 * px);
+
+            ctx.restore();
+        }
+
+        // Disegna un Cuoricino Pixel Art
+        function drawPixelHeart(ctx, cx, cy, size, color = '#ff2a5f', highlight = '#ffb3c1') {
+            const p = size / 7;
+            const x = cx - size / 2;
+            const y = cy - size / 2;
+            ctx.fillStyle = color;
+            // Forma cuore 7x6 pixel
+            ctx.fillRect(x + p, y, p * 2, p);
+            ctx.fillRect(x + p * 4, y, p * 2, p);
+            ctx.fillRect(x, y + p, p * 7, p * 2);
+            ctx.fillRect(x + p, y + p * 3, p * 5, p);
+            ctx.fillRect(x + p * 2, y + p * 4, p * 3, p);
+            ctx.fillRect(x + p * 3, y + p * 5, p, p);
+
+            // Punto luce
+            ctx.fillStyle = highlight;
+            ctx.fillRect(x + p, y + p, p, p);
+        }
+
+        // Disegna Gelato SOLO AL CIOCCOLATO (Cono croccante + 2 palline cioccolato fondente e al latte)
+        function drawChocolateGelato(ctx, x, y, w, h) {
+            const cx = x + w / 2;
+            // Cono cialda
+            ctx.fillStyle = '#e09f3e';
+            ctx.beginPath();
+            ctx.moveTo(cx - 9, y + 15);
+            ctx.lineTo(cx + 9, y + 15);
+            ctx.lineTo(cx, y + h);
+            ctx.closePath();
+            ctx.fill();
+
+            // Trama cialda
+            ctx.strokeStyle = '#9e2a2b';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx - 4, y + 16);
+            ctx.lineTo(cx + 2, y + 25);
+            ctx.moveTo(cx + 4, y + 16);
+            ctx.lineTo(cx - 2, y + 25);
+            ctx.stroke();
+
+            // Pallina base: Cioccolato al latte ricco
+            ctx.fillStyle = '#5c3317';
+            ctx.beginPath();
+            ctx.arc(cx, y + 13, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Pallina superiore: Cioccolato fondente intenso
+            ctx.fillStyle = '#3b1e0e';
+            ctx.beginPath();
+            ctx.arc(cx, y + 6, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Scagliette / riflesso cioccolato
+            ctx.fillStyle = '#8d5524';
+            ctx.fillRect(cx - 3, y + 3, 3, 2);
+            ctx.fillRect(cx + 2, y + 11, 3, 2);
+        }
+
+        // Disegna Fetta di Pizza fumante
+        function drawPizzaSlice(ctx, x, y, w, h) {
+            const cx = x + w / 2;
+            // Crosta dorata in alto
+            ctx.fillStyle = '#d97706';
+            ctx.fillRect(cx - 12, y + 4, 24, 5);
+
+            // Triangolo formaggio filante
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.moveTo(cx - 11, y + 9);
+            ctx.lineTo(cx + 11, y + 9);
+            ctx.lineTo(cx, y + h - 1);
+            ctx.closePath();
+            ctx.fill();
+
+            // Salame piccante / pomodoro
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.arc(cx - 3, y + 13, 3, 0, Math.PI * 2);
+            ctx.arc(cx + 3, y + 16, 2.5, 0, Math.PI * 2);
+            ctx.arc(cx, y + 22, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Fogliolina di basilico
+            ctx.fillStyle = '#16a34a';
+            ctx.fillRect(cx + 2, y + 11, 3, 2);
+        }
+
+        // Disegna Mini Anteprima nella schermata iniziale
+        function renderStartPreview() {
+            const pCanvas = document.getElementById('previewCanvas');
+            if (!pCanvas) return;
+            const pCtx = pCanvas.getContext('2d');
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+
+            // Pavimento mini
+            pCtx.fillStyle = '#4a1d42';
+            pCtx.fillRect(0, 72, 220, 14);
+            pCtx.fillStyle = '#ff758f';
+            pCtx.fillRect(0, 70, 220, 3);
+
+            // Disegna Francesco a sinistra, Cuore al centro, Antonella a destra
+            drawFrancesco(pCtx, 36, 18, 36, 52, true, frameCount * 0.5, false, false, 0);
+            const pulse = 18 + Math.sin(frameCount * 0.1) * 3;
+            drawPixelHeart(pCtx, 110, 36, pulse);
+            drawAntonella(pCtx, 148, 18, 36, 52, frameCount);
+        }
+
+        // --- 4. COSTRUZIONE LIVELLO DI VERONA ---
+        let player = {};
+        let platforms = [];
+        let blocks = [];
+        let hearts = [];
+        let items = [];
+        let enemies = [];
+        let particles = [];
+        let floatingTexts = [];
+        let fireworks = [];
+        let petals = [];
+
+        const goal = {
+            x: LEVEL_LENGTH - 220,
+            y: GROUND_Y - 120,
+            width: 140,
+            height: 120,
+            reached: false
+        };
+
+        function initLevel() {
+            cameraX = 0;
+            stats = { score: 0, hearts: 0, pizzas: 0, gelatos: 0 };
+            updateHUD();
+
+            player = {
+                x: 80,
+                y: GROUND_Y - 54,
+                w: 34,
+                h: 54,
+                vx: 0,
+                vy: 0,
+                speed: 4.3,
+                jumpForce: -12.6,
+                grounded: false,
+                facingRight: true,
+                walkFrame: 0,
+                shieldTimer: 0,
+                invulnTimer: 0
+            };
+
+            platforms = [];
+            blocks = [];
+            hearts = [];
+            items = [];
+            enemies = [];
+            particles = [];
+            floatingTexts = [];
+            fireworks = [];
+            petals = [];
+            goal.reached = false;
+
+            // Terreno continuo di Verona (pietra rosa/mattone storico con qualche piccolo avvallamento sicuro)
+            const segments = [
+                { x: 0, w: 950 },
+                { x: 1020, w: 880 },
+                { x: 1970, w: 850 },
+                { x: 2890, w: 850 }
+            ];
+            segments.forEach(seg => {
+                platforms.push({ x: seg.x, y: GROUND_Y, w: seg.w, h: GAME_HEIGHT - GROUND_Y, type: 'ground' });
+            });
+
+            // Piattaforme rialzate (balconcini e tetti veronesi)
+            const elevated = [
+                { x: 260, y: 285, w: 120, h: 20 },
+                { x: 520, y: 245, w: 140, h: 20 },
+                { x: 780, y: 285, w: 110, h: 20 },
+                { x: 940, y: 310, w: 90, h: 18 }, // ponte sul primo varco
+                { x: 1180, y: 275, w: 150, h: 20 },
+                { x: 1460, y: 225, w: 140, h: 20 },
+                { x: 1720, y: 275, w: 120, h: 20 },
+                { x: 1890, y: 310, w: 90, h: 18 }, // ponte sul secondo varco
+                { x: 2140, y: 265, w: 150, h: 20 },
+                { x: 2420, y: 215, w: 150, h: 20 },
+                { x: 2720, y: 275, w: 120, h: 20 },
+                { x: 2810, y: 310, w: 90, h: 18 }, // ponte sul terzo varco
+                { x: 3060, y: 265, w: 150, h: 20 }
+            ];
+            elevated.forEach(p => {
+                platforms.push({ x: p.x, y: p.y, w: p.w, h: p.h, type: 'balcony' });
+            });
+
+            // Blocchi "?" speciali (contenenti Gelato al Cioccolato e Pizza!)
+            const questionBlocks = [
+                { x: 305, y: 195, content: 'gelato' },
+                { x: 575, y: 155, content: 'pizza' },
+                { x: 1235, y: 185, content: 'pizza' },
+                { x: 1515, y: 135, content: 'gelato' },
+                { x: 2195, y: 175, content: 'gelato' },
+                { x: 2480, y: 125, content: 'pizza' },
+                { x: 3115, y: 175, content: 'gelato' }
+            ];
+            questionBlocks.forEach(b => {
+                blocks.push({
+                    x: b.x,
+                    y: b.y,
+                    w: 34,
+                    h: 34,
+                    content: b.content,
+                    used: false,
+                    bounceOffset: 0
+                });
+            });
+
+            // Scie di cuoricini fluttuanti lungo tutto il percorso
+            const heartArcs = [
+                { startX: 160, count: 4, baseY: 335, arc: 0 },
+                { startX: 275, count: 3, baseY: 245, arc: 15 },
+                { startX: 535, count: 4, baseY: 205, arc: 20 },
+                { startX: 955, count: 3, baseY: 260, arc: 25 },
+                { startX: 1200, count: 4, baseY: 235, arc: 15 },
+                { startX: 1475, count: 4, baseY: 185, arc: 20 },
+                { startX: 1905, count: 3, baseY: 260, arc: 25 },
+                { startX: 2155, count: 4, baseY: 225, arc: 15 },
+                { startX: 2435, count: 4, baseY: 175, arc: 20 },
+                { startX: 2825, count: 3, baseY: 260, arc: 25 },
+                { startX: 3075, count: 4, baseY: 225, arc: 15 },
+                { startX: 3300, count: 5, baseY: 335, arc: 0 }
+            ];
+
+            heartArcs.forEach(group => {
+                for (let i = 0; i < group.count; i++) {
+                    const progress = group.count > 1 ? i / (group.count - 1) : 0.5;
+                    const archY = Math.sin(progress * Math.PI) * group.arc;
+                    hearts.push({
+                        x: group.startX + i * 32,
+                        y: group.baseY - archY,
+                        collected: false,
+                        bobOffset: i * 0.6
+                    });
+                }
+            });
+
+            // Piccoli nemici buffi da evitare o schiacciare (Nuvoletta del Malumore & Sveglia del Lunedì)
+            const enemySpawns = [
+                { x: 460, minX: 380, maxX: 640, type: 'cloud' },
+                { x: 820, minX: 700, maxX: 910, type: 'alarm' },
+                { x: 1320, minX: 1120, maxX: 1480, type: 'cloud' },
+                { x: 1680, minX: 1540, maxX: 1850, type: 'alarm' },
+                { x: 2260, minX: 2060, maxX: 2440, type: 'cloud' },
+                { x: 2620, minX: 2480, maxX: 2780, type: 'alarm' },
+                { x: 3180, minX: 2980, maxX: 3320, type: 'cloud' }
+            ];
+
+            enemySpawns.forEach(e => {
+                enemies.push({
+                    x: e.x,
+                    y: GROUND_Y - 32,
+                    w: 34,
+                    h: 32,
+                    vx: -1.3,
+                    minX: e.minX,
+                    maxX: e.maxX,
+                    type: e.type,
+                    alive: true
+                });
+            });
+        }
+
+        // --- 5. EFFETTI PARTICELLARI E TESTI FLUTTUANTI ---
+        function spawnHeartBurst(x, y, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+                const speed = 1.5 + Math.random() * 3;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.5,
+                    life: 35 + Math.random() * 15,
+                    maxLife: 50,
+                    size: 10 + Math.random() * 6,
+                    color: i % 2 === 0 ? '#ff4d6d' : '#ffb3c1'
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color = '#ffd166') {
+            floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                life: 55
+            });
+        }
+
+        function spawnFirework(x, y) {
+            const colors = ['#ff4d6d', '#ffb703', '#ff758f', '#ffd166', '#f72585'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            // Crea esplosione a forma di cuore!
+            for (let i = 0; i < 28; i++) {
+                const t = (i / 28) * Math.PI * 2;
+                // Equazione parametrica del cuore
+                const hx = 16 * Math.pow(Math.sin(t), 3);
+                const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+                fireworks.push({
+                    x,
+                    y,
+                    vx: hx * 0.16,
+                    vy: hy * 0.16,
+                    life: 65,
+                    color
+                });
+            }
+        }
+
+        // --- 6. SFONDO PARALLASSE ROMANTICO DI VERONA ---
+        function drawVeronaBackground(ctx, camX) {
+            // Cielo al tramonto / crepuscolo romantico veronese
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
+            skyGrad.addColorStop(0, '#140824');
+            skyGrad.addColorStop(0.38, '#3d1547');
+            skyGrad.addColorStop(0.72, '#9e2a4b');
+            skyGrad.addColorStop(1, '#f48c06');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+            // Stelle scintillanti in alto
+            ctx.fillStyle = '#fff3b0';
+            for (let i = 0; i < 45; i++) {
+                const sx = ((i * 197) - camX * 0.05) % GAME_WIDTH;
+                const finalX = sx < 0 ? sx + GAME_WIDTH : sx;
+                const sy = 22 + (i * 53) % 150;
+                const twinkle = (frameCount + i * 7) % 40 < 25 ? 2 : 1;
+                ctx.fillRect(finalX, sy, twinkle, twinkle);
+            }
+
+            // Grande Luna / Sole calante romantico
+            const moonX = 630 - camX * 0.03;
+            ctx.fillStyle = 'rgba(255, 214, 102, 0.22)';
+            ctx.beginPath();
+            ctx.arc(moonX, 115, 56, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffe599';
+            ctx.beginPath();
+            ctx.arc(moonX, 115, 38, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Colline di Castel San Pietro in lontananza (Parallasse 0.12)
+            ctx.fillStyle = '#290f36';
+            for (let i = -1; i < 6; i++) {
+                const hx = i * 260 - (camX * 0.12) % 260;
+                ctx.beginPath();
+                ctx.arc(hx + 130, 390, 175, Math.PI, 0);
+                ctx.fill();
+            }
+
+            // Monumenti iconici di Verona in silhouette (Parallasse 0.25)
+            const cityOffset = -(camX * 0.25);
+
+            // 1. L'ARENA DI VERONA (ripetuta sullo sfondo storico)
+            for (let k = 0; k < 3; k++) {
+                const arenaX = 140 + k * 750 + cityOffset;
+                if (arenaX > -280 && arenaX < GAME_WIDTH + 100) {
+                    ctx.fillStyle = '#3b1338';
+                    ctx.fillRect(arenaX, 275, 220, 110);
+                    // Ala dell'Arena più alta
+                    ctx.fillRect(arenaX + 165, 245, 55, 30);
+
+                    // Arcate dell'Arena illuminata da luce calda
+                    ctx.fillStyle = '#f77f00';
+                    for (let row = 0; row < 2; row++) {
+                        for (let col = 0; col < 9; col++) {
+                            const ax = arenaX + 12 + col * 22;
+                            const ay = 290 + row * 36;
+                            ctx.beginPath();
+                            ctx.arc(ax + 6, ay + 6, 6, Math.PI, 0);
+                            ctx.fillRect(ax, ay + 6, 12, 16);
+                            ctx.fill();
+                        }
+                    }
+                    // Arcate dell'ala superiore
+                    for (let col = 0; col < 2; col++) {
+                        const ax = arenaX + 174 + col * 22;
+                        ctx.fillRect(ax, 254, 11, 16);
+                    }
+                }
+            }
+
+            // 2. PONTE PIETRA E FIUME ADIGE (Parallasse 0.25)
+            for (let k = 0; k < 3; k++) {
+                const bridgeX = 480 + k * 750 + cityOffset;
+                if (bridgeX > -260 && bridgeX < GAME_WIDTH + 100) {
+                    ctx.fillStyle = '#4a153b';
+                    ctx.fillRect(bridgeX, 325, 210, 60);
+                    // 3 grandi arcate del Ponte Pietra
+                    ctx.fillStyle = '#9e2a4b';
+                    for (let a = 0; a < 3; a++) {
+                        const arcX = bridgeX + 22 + a * 64;
+                        ctx.beginPath();
+                        ctx.arc(arcX + 20, 358, 20, Math.PI, 0);
+                        ctx.fillRect(arcX, 358, 40, 28);
+                        ctx.fill();
+                    }
+                    // Merlature del ponte
+                    ctx.fillStyle = '#5c1a47';
+                    for (let m = 0; m < 14; m++) {
+                        ctx.fillRect(bridgeX + m * 15, 319, 9, 6);
+                    }
+                }
+            }
+
+            // 3. TORRE DEI LAMBERTI (Parallasse 0.25)
+            for (let k = 0; k < 2; k++) {
+                const towerX = 720 + k * 850 + cityOffset;
+                if (towerX > -100 && towerX < GAME_WIDTH + 100) {
+                    ctx.fillStyle = '#2d0e33';
+                    ctx.fillRect(towerX, 175, 36, 210);
+                    // Cellula campanaria
+                    ctx.fillStyle = '#4a1647';
+                    ctx.fillRect(towerX - 4, 150, 44, 28);
+                    // Orologio luminoso
+                    ctx.fillStyle = '#ffd166';
+                    ctx.beginPath();
+                    ctx.arc(towerX + 18, 205, 9, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Lanterne romantiche sospese in primo piano (Parallasse 0.6)
+            for (let l = 0; l < 14; l++) {
+                const lx = (l * 290 - camX * 0.6);
+                if (lx > -40 && lx < GAME_WIDTH + 40) {
+                    ctx.strokeStyle = 'rgba(255, 183, 3, 0.35)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(lx, 0);
+                    ctx.lineTo(lx, 42);
+                    ctx.stroke();
+
+                    // Lanterna a cuore/luce calda
+                    ctx.fillStyle = '#ffb703';
+                    ctx.fillRect(lx - 5, 42, 10, 12);
+                    ctx.fillStyle = 'rgba(255, 209, 102, 0.28)';
+                    ctx.beginPath();
+                    ctx.arc(lx, 48, 16 + Math.sin(frameCount * 0.08 + l) * 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // --- 7. AGGIORNAMENTO LOGICA DI GIOCO ---
+        function update() {
+            frameCount++;
+
+            if (gameState === 'START') {
+                renderStartPreview();
+                return;
+            }
+
+            if (gameState === 'VICTORY') {
+                // Continua ad animare fuochi d'artificio e petali di rosa!
+                if (frameCount % 26 === 0) {
+                    spawnFirework(
+                        cameraX + 150 + Math.random() * (GAME_WIDTH - 300),
+                        70 + Math.random() * 140
+                    );
+                }
+                if (frameCount % 4 === 0) {
+                    petals.push({
+                        x: cameraX + Math.random() * GAME_WIDTH,
+                        y: -10,
+                        vx: -0.6 + Math.random() * 1.2,
+                        vy: 1.2 + Math.random() * 1.4,
+                        rot: Math.random() * Math.PI
+                    });
+                }
+                updateParticlesAndFireworks();
+                return;
+            }
+
+            // --- STATO: PLAYING ---
+            if (player.shieldTimer > 0) {
+                player.shieldTimer--;
+                if (player.shieldTimer === 0) {
+                    document.getElementById('powerup-banner').classList.add('hidden');
+                }
+            }
+            if (player.invulnTimer > 0) {
+                player.invulnTimer--;
+            }
+
+            // Movimento orizzontale
+            const moveSpeed = player.shieldTimer > 0 ? player.speed * 1.2 : player.speed;
+            if (keys.left) {
+                player.vx = -moveSpeed;
+                player.facingRight = false;
+                player.walkFrame++;
+            } else if (keys.right) {
+                player.vx = moveSpeed;
+                player.facingRight = true;
+                player.walkFrame++;
+            } else {
+                player.vx *= 0.78;
+                if (Math.abs(player.vx) < 0.2) player.vx = 0;
+            }
+
+            // Salto
+            if (keys.up && player.grounded) {
+                player.vy = player.jumpForce;
+                player.grounded = false;
+                audio.playJump();
+            }
+
+            // Applica fisica
+            player.x += player.vx;
+            if (player.x < 0) player.x = 0;
+            if (player.x > LEVEL_LENGTH - player.w) player.x = LEVEL_LENGTH - player.w;
+
+            // Collisioni orizzontali con blocchi "?"
+            blocks.forEach(b => {
+                if (rectIntersect(player.x, player.y, player.w, player.h, b.x, b.y, b.w, b.h)) {
+                    if (player.vx > 0) player.x = b.x - player.w;
+                    else if (player.vx < 0) player.x = b.x + b.w;
+                }
+            });
+
+            // Gravità e movimento verticale
+            player.vy += GRAVITY;
+            player.y += player.vy;
+            player.grounded = false;
+
+            // Collisioni verticali con piattaforme
+            platforms.forEach(p => {
+                if (rectIntersect(player.x, player.y, player.w, player.h, p.x, p.y, p.w, p.h)) {
+                    if (player.vy >= 0 && player.y + player.h - player.vy <= p.y + 12) {
+                        player.y = p.y - player.h;
+                        player.vy = 0;
+                        player.grounded = true;
+                    }
+                }
+            });
+
+            // Collisioni verticali con blocchi "?" (sia da sopra che testata da sotto!)
+            blocks.forEach(b => {
+                if (b.bounceOffset < 0) b.bounceOffset += 1.5;
+                if (rectIntersect(player.x, player.y, player.w, player.h, b.x, b.y, b.w, b.h)) {
+                    if (player.vy > 0 && player.y + player.h - player.vy <= b.y + 10) {
+                        // Atterraggio sopra il blocco
+                        player.y = b.y - player.h;
+                        player.vy = 0;
+                        player.grounded = true;
+                    } else if (player.vy < 0 && player.y - player.vy >= b.y + b.h - 10) {
+                        // Colpito da sotto!
+                        player.y = b.y + b.h;
+                        player.vy = 1.5;
+                        triggerQuestionBlock(b);
+                    }
+                }
+            });
+
+            // Se cade in un varco del Ponte, risale subito dolcemente senza frustrazione
+            if (player.y > GAME_HEIGHT + 40) {
+                audio.playHurt();
+                player.y = 140;
+                player.x = Math.max(60, player.x - 110);
+                player.vy = 0;
+                player.invulnTimer = 60;
+                spawnFloatingText(player.x, 140, 'OOPS! RIPROVA ♥', '#ff758f');
+            }
+
+            // Raccolta Cuoricini
+            hearts.forEach(h => {
+                if (!h.collected && rectIntersect(player.x, player.y, player.w, player.h, h.x - 12, h.y - 12, 24, 24)) {
+                    h.collected = true;
+                    stats.hearts++;
+                    stats.score += 100;
+                    audio.playHeart();
+                    spawnHeartBurst(h.x, h.y, 6);
+                    spawnFloatingText(h.x, h.y - 10, '+100 ♥', '#ff758f');
+                    updateHUD();
+                }
+            });
+
+            // Aggiornamento e raccolta Power-Up (Gelato al Cioccolato & Pizza)
+            items.forEach(it => {
+                if (it.collected) return;
+                if (it.emergeY < 0) {
+                    it.y -= 1.5;
+                    it.emergeY += 1.5;
+                } else {
+                    it.vy += GRAVITY * 0.7;
+                    it.x += it.vx;
+                    it.y += it.vy;
+
+                    platforms.forEach(p => {
+                        if (rectIntersect(it.x, it.y, it.w, it.h, p.x, p.y, p.w, p.h)) {
+                            if (it.vy > 0) {
+                                it.y = p.y - it.h;
+                                it.vy = 0;
+                            }
+                        }
+                    });
+                }
+
+                if (rectIntersect(player.x, player.y, player.w, player.h, it.x, it.y, it.w, it.h)) {
+                    it.collected = true;
+                    audio.playPowerupCollect();
+                    spawnHeartBurst(it.x + 14, it.y + 14, 12);
+
+                    if (it.type === 'gelato') {
+                        stats.gelatos++;
+                        stats.score += 500;
+                        player.shieldTimer = 480; // 8 secondi di scudo cioccolato!
+                        const banner = document.getElementById('powerup-banner');
+                        banner.textContent = '🍫 CIOCCOLATO! SCUDO D’AMORE +500!';
+                        banner.classList.remove('hidden');
+                        spawnFloatingText(it.x, it.y - 12, 'CIOCCOLATO! +500', '#d4a373');
+                    } else if (it.type === 'pizza') {
+                        stats.pizzas++;
+                        stats.score += 500;
+                        spawnFloatingText(it.x, it.y - 12, 'PIZZA BONUS! +500', '#ffb703');
+                        // Fa piovere 3 cuoricini bonus extra!
+                        for (let c = -1; c <= 1; c++) {
+                            hearts.push({
+                                x: player.x + 16 + c * 36,
+                                y: player.y - 45,
+                                collected: false,
+                                bobOffset: c
+                            });
+                        }
+                    }
+                    updateHUD();
+                }
+            });
+
+            // Aggiornamento Ostacoli/Nemici buffi
+            enemies.forEach(en => {
+                if (!en.alive) return;
+                en.x += en.vx;
+                if (en.x <= en.minX || en.x + en.w >= en.maxX) {
+                    en.vx *= -1;
+                }
+
+                if (rectIntersect(player.x, player.y, player.w, player.h, en.x + 3, en.y + 3, en.w - 6, en.h - 6)) {
+                    // Se Francesco ci salta sopra oppure ha lo scudo al cioccolato!
+                    const isStomping = player.vy > 0 && (player.y + player.h - player.vy <= en.y + 16);
+                    if (isStomping || player.shieldTimer > 0) {
+                        en.alive = false;
+                        if (isStomping) player.vy = -8.5;
+                        stats.score += 250;
+                        audio.playStomp();
+                        spawnHeartBurst(en.x + en.w / 2, en.y + en.h / 2, 10);
+                        spawnFloatingText(en.x, en.y - 10, 'SCONFITTO CON AMORE! +250', '#ffb3c1');
+                        updateHUD();
+                    } else if (player.invulnTimer === 0) {
+                        // Piccolo rimbalzo innocuo (nessun Game Over frustrante per un regalo d'anniversario!)
+                        audio.playHurt();
+                        player.invulnTimer = 75;
+                        player.vy = -6.5;
+                        player.vx = player.x < en.x ? -5 : 5;
+                        spawnFloatingText(player.x, player.y - 12, 'CHE PAZIENZA! ♥', '#ff758f');
+                    }
+                }
+            });
+
+            // Controllo raggiungimento di Antonella al Balcone di Giulietta / Arco Fiorito!
+            if (!goal.reached && player.x + player.w >= goal.x + 35) {
+                triggerVictory();
+            }
+
+            // Telecamera fluida centrata su Francesco
+            const targetCamX = player.x - GAME_WIDTH * 0.35;
+            cameraX += (targetCamX - cameraX) * 0.12;
+            cameraX = Math.max(0, Math.min(LEVEL_LENGTH - GAME_WIDTH, cameraX));
+
+            updateParticlesAndFireworks();
+        }
+
+        function triggerQuestionBlock(block) {
+            if (block.used) {
+                audio.playBlockHit();
+                return;
+            }
+            block.used = true;
+            block.bounceOffset = -10;
+            audio.playPowerupAppear();
+
+            items.push({
+                x: block.x + 3,
+                y: block.y - 6,
+                w: 28,
+                h: 28,
+                vx: 1.4,
+                vy: 0,
+                emergeY: -24,
+                type: block.content,
+                collected: false
+            });
+        }
+
+        function triggerVictory() {
+            goal.reached = true;
+            gameState = 'VICTORY';
+            player.vx = 0;
+            player.vy = 0;
+            player.x = goal.x + 32;
+            player.y = GROUND_Y - player.h;
+            player.facingRight = true;
+
+            stats.score += 1000;
+            updateHUD();
+            audio.playVictory();
+
+            // Lancia subito i primi fuochi d'artificio a forma di cuore
+            spawnFirework(goal.x + 70, 120);
+            setTimeout(() => spawnFirework(goal.x - 40, 100), 250);
+            setTimeout(() => spawnFirework(goal.x + 150, 130), 450);
+
+            // Popola dati schermata celebrativa
+            document.getElementById('final-hearts').textContent = stats.hearts;
+            document.getElementById('final-pizza').textContent = stats.pizzas;
+            document.getElementById('final-gelato').textContent = stats.gelatos;
+            document.getElementById('final-score').textContent = stats.score;
+
+            setTimeout(() => {
+                document.getElementById('victory-screen').classList.remove('hidden');
+            }, 1350);
+        }
+
+        function updateParticlesAndFireworks() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.08;
+                p.life--;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 0.75;
+                ft.life--;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                const fw = fireworks[i];
+                fw.x += fw.vx;
+                fw.y += fw.vy;
+                fw.vx *= 0.96;
+                fw.vy *= 0.96;
+                fw.vy += 0.03;
+                fw.life--;
+                if (fw.life <= 0) fireworks.splice(i, 1);
+            }
+
+            for (let i = petals.length - 1; i >= 0; i--) {
+                const pt = petals[i];
+                pt.x += pt.vx + Math.sin(frameCount * 0.05 + i) * 0.4;
+                pt.y += pt.vy;
+                pt.rot += 0.05;
+                if (pt.y > GAME_HEIGHT + 20) petals.splice(i, 1);
+            }
+        }
+
+        function rectIntersect(x1, y1, w1, h1, x2, y2, w2, h2) {
+            return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-score').textContent = String(stats.score).padStart(6, '0');
+            document.getElementById('hud-hearts').textContent = 'x' + String(stats.hearts).padStart(2, '0');
+            document.getElementById('hud-pizza').textContent = 'x' + stats.pizzas;
+            document.getElementById('hud-gelato').textContent = 'x' + stats.gelatos;
+        }
+
+        // --- 8. RENDERING SCENA DI GIOCO ---
+        function draw() {
+            ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+            // Sfondo parallasse Verona
+            drawVeronaBackground(ctx, cameraX);
+
+            ctx.save();
+            ctx.translate(-Math.round(cameraX), 0);
+
+            // 1. Piattaforme e Pavimentazione storica veronese (marmo rosa e mattoni)
+            platforms.forEach(p => {
+                if (p.x + p.w < cameraX - 50 || p.x > cameraX + GAME_WIDTH + 50) return;
+
+                if (p.type === 'ground') {
+                    // Base mattoni caldi
+                    ctx.fillStyle = '#4a192c';
+                    ctx.fillRect(p.x, p.y, p.w, p.h);
+
+                    // Top marmo rosa di Verona
+                    ctx.fillStyle = '#ff8fa3';
+                    ctx.fillRect(p.x, p.y, p.w, 8);
+                    ctx.fillStyle = '#c9184a';
+                    ctx.fillRect(p.x, p.y + 8, p.w, 4);
+
+                    // Trama mattoni pixel
+                    ctx.fillStyle = '#330f1e';
+                    for (let bx = p.x; bx < p.x + p.w; bx += 32) {
+                        ctx.fillRect(bx, p.y + 12, 2, p.h - 12);
+                        ctx.fillRect(bx + 16, p.y + 32, 2, p.h - 32);
+                    }
+                    ctx.fillRect(p.x, p.y + 32, p.w, 2);
+                } else {
+                    // Balconcini sospesi veronesi con ringhiera decorativa
+                    ctx.fillStyle = '#800f2f';
+                    ctx.fillRect(p.x, p.y, p.w, p.h);
+                    ctx.fillStyle = '#ffb3c1';
+                    ctx.fillRect(p.x, p.y, p.w, 5);
+                    // Ringhiera in ferro battuto
+                    ctx.fillStyle = '#2b0918';
+                    for (let rx = p.x + 6; rx < p.x + p.w - 4; rx += 12) {
+                        ctx.fillRect(rx, p.y - 10, 2, 10);
+                    }
+                    ctx.fillRect(p.x + 4, p.y - 10, p.w - 8, 2);
+                }
+            });
+
+            // 2. Blocchi "?" speciali
+            blocks.forEach(b => {
+                if (b.x + b.w < cameraX - 40 || b.x > cameraX + GAME_WIDTH + 40) return;
+                const drawY = b.y + b.bounceOffset;
+
+                ctx.fillStyle = b.used ? '#6c584c' : '#ffb703';
+                ctx.fillRect(b.x, drawY, b.w, b.h);
+
+                // Bordo rilievo pixel
+                ctx.strokeStyle = b.used ? '#3d312a' : '#fff3b0';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(b.x + 1, drawY + 1, b.w - 2, b.h - 2);
+
+                // Angolini chiodati
+                ctx.fillStyle = '#590d22';
+                ctx.fillRect(b.x + 3, drawY + 3, 2, 2);
+                ctx.fillRect(b.x + b.w - 5, drawY + 3, 2, 2);
+                ctx.fillRect(b.x + 3, drawY + b.h - 5, 2, 2);
+                ctx.fillRect(b.x + b.w - 5, drawY + b.h - 5, 2, 2);
+
+                if (!b.used) {
+                    ctx.fillStyle = '#800f2f';
+                    ctx.font = '16px "Press Start 2P"';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('?', b.x + b.w / 2 + 1, drawY + 25);
+                }
+            });
+
+            // 3. Cuoricini fluttuanti
+            hearts.forEach(h => {
+                if (h.collected) return;
+                if (h.x < cameraX - 30 || h.x > cameraX + GAME_WIDTH + 30) return;
+                const bobY = h.y + Math.sin(frameCount * 0.09 + h.bobOffset) * 4;
+                drawPixelHeart(ctx, h.x, bobY, 20);
+            });
+
+            // 4. Power-Up (Gelato al Cioccolato & Pizza)
+            items.forEach(it => {
+                if (it.collected) return;
+                if (it.type === 'gelato') {
+                    drawChocolateGelato(ctx, it.x, it.y, it.w, it.h);
+                } else {
+                    drawPizzaSlice(ctx, it.x, it.y, it.w, it.h);
+                }
+            });
+
+            // 5. Nemici buffi (Nuvoletta del Malumore & Sveglia del Lunedì)
+            enemies.forEach(en => {
+                if (!en.alive) return;
+                if (en.x + en.w < cameraX - 40 || en.x > cameraX + GAME_WIDTH + 40) return;
+
+                if (en.type === 'cloud') {
+                    // Nuvoletta grigia imbronciata
+                    ctx.fillStyle = '#6c757d';
+                    ctx.beginPath();
+                    ctx.arc(en.x + 10, en.y + 18, 10, 0, Math.PI * 2);
+                    ctx.arc(en.x + 22, en.y + 16, 11, 0, Math.PI * 2);
+                    ctx.arc(en.x + 16, en.y + 11, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Occhietti imbronciati
+                    ctx.fillStyle = '#111';
+                    ctx.fillRect(en.x + 10, en.y + 15, 3, 3);
+                    ctx.fillRect(en.x + 20, en.y + 15, 3, 3);
+                    ctx.fillRect(en.x + 12, en.y + 22, 8, 2);
+                } else {
+                    // Sveglia del lunedì che vibra
+                    const shake = Math.sin(frameCount * 0.6) * 1.5;
+                    ctx.fillStyle = '#4cc9f0';
+                    ctx.beginPath();
+                    ctx.arc(en.x + 17 + shake, en.y + 18, 13, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath();
+                    ctx.arc(en.x + 17 + shake, en.y + 18, 9, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Campanelle sopra
+                    ctx.fillStyle = '#f72585';
+                    ctx.fillRect(en.x + 6 + shake, en.y + 3, 6, 5);
+                    ctx.fillRect(en.x + 22 + shake, en.y + 3, 6, 5);
+                    // Lancette
+                    ctx.fillStyle = '#111';
+                    ctx.fillRect(en.x + 16 + shake, en.y + 11, 2, 8);
+                    ctx.fillRect(en.x + 16 + shake, en.y + 17, 6, 2);
+                }
+            });
+
+            // 6. TRAGUARDO: Arco Fiorito & Balcone di Giulietta a Verona con Antonella!
+            const gx = goal.x;
+            const gy = GROUND_Y;
+
+            // Colonne dell'arco romantico
+            ctx.fillStyle = '#ffccd5';
+            ctx.fillRect(gx + 10, gy - 115, 14, 115);
+            ctx.fillRect(gx + 116, gy - 115, 14, 115);
+
+            // Arco superiore fiorito con edera e rose
+            ctx.strokeStyle = '#ff4d6d';
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.arc(gx + 70, gy - 115, 53, Math.PI, 0);
+            ctx.stroke();
+
+            // Foglie e roselline sull'arco
+            for (let a = 0; a <= 8; a++) {
+                const ang = Math.PI + (a / 8) * Math.PI;
+                const fx = gx + 70 + Math.cos(ang) * 53;
+                const fy = gy - 115 + Math.sin(ang) * 53;
+                ctx.fillStyle = a % 2 === 0 ? '#2b9348' : '#ffccd5';
+                ctx.beginPath();
+                ctx.arc(fx, fy, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Cartello "VERONA - 8 DICEMBRE" sopra l'arco
+            ctx.fillStyle = '#590d22';
+            ctx.fillRect(gx + 22, gy - 192, 96, 22);
+            ctx.strokeStyle = '#ffb703';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(gx + 22, gy - 192, 96, 22);
+            ctx.fillStyle = '#fff0f3';
+            ctx.font = '8px "Press Start 2P"';
+            ctx.textAlign = 'center';
+            ctx.fillText('8 DICEMBRE', gx + 70, gy - 178);
+
+            // Antonella che aspetta con un cuoricino che fluttua sopra di lei
+            const antonellaX = gx + 76;
+            const antonellaY = gy - 54;
+            drawAntonella(ctx, antonellaX, antonellaY, 34, 54, frameCount);
+
+            const loveHeartY = antonellaY - 18 + Math.sin(frameCount * 0.12) * 4;
+            drawPixelHeart(ctx, antonellaX + 17, loveHeartY, 18);
+
+            // 7. Disegna il protagonista: FRANCESCO!
+            drawFrancesco(
+                ctx,
+                player.x,
+                player.y,
+                player.w,
+                player.h,
+                player.facingRight,
+                player.walkFrame,
+                !player.grounded,
+                player.shieldTimer > 0,
+                player.invulnTimer
+            );
+
+            // Se hanno raggiunto il traguardo, grande cuore pulsante tra Francesco e Antonella!
+            if (goal.reached) {
+                const bigPulse = 28 + Math.sin(frameCount * 0.18) * 5;
+                drawPixelHeart(ctx, gx + 70, gy - 78, bigPulse, '#ff2a5f', '#fff');
+            }
+
+            // 8. Particelle, Petali di Rosa, Fuochi d'artificio e Testi Fluttuanti
+            particles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                drawPixelHeart(ctx, p.x, p.y, p.size, p.color, '#fff');
+            });
+            ctx.globalAlpha = 1;
+
+            petals.forEach(pt => {
+                ctx.save();
+                ctx.translate(pt.x, pt.y);
+                ctx.rotate(pt.rot);
+                ctx.fillStyle = '#ff4d6d';
+                ctx.fillRect(-4, -2, 8, 5);
+                ctx.restore();
+            });
+
+            fireworks.forEach(fw => {
+                ctx.globalAlpha = Math.max(0, fw.life / 65);
+                ctx.fillStyle = fw.color;
+                ctx.fillRect(fw.x - 2, fw.y - 2, 5, 5);
+            });
+            ctx.globalAlpha = 1;
+
+            floatingTexts.forEach(ft => {
+                ctx.globalAlpha = Math.min(1, ft.life / 20);
+                ctx.font = '10px "Press Start 2P"';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            });
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+        }
+
+        // Loop principale a 60 FPS
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- 9. GESTIONE CONTROLLI (TASTIERA, TOUCH & PULSANTI UI) ---
+        window.addEventListener('keydown', e => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+                keys.up = true;
+                if (gameState === 'PLAYING') e.preventDefault();
+            }
+        });
+
+        window.addEventListener('keyup', e => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+            if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.up = false;
+        });
+
+        // Binding controlli touch/mouse
+        function bindTouchControl(btnId, keyName) {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+
+            const press = (e) => {
+                e.preventDefault();
+                keys[keyName] = true;
+                btn.classList.add('pressed');
+            };
+            const release = (e) => {
+                e.preventDefault();
+                keys[keyName] = false;
+                btn.classList.remove('pressed');
+            };
+
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('touchcancel', release, { passive: false });
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
+        }
+
+        bindTouchControl('btn-left', 'left');
+        bindTouchControl('btn-right', 'right');
+        bindTouchControl('btn-jump', 'up');
+
+        // Pulsanti Start, Replay e Mute
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            initLevel();
+            gameState = 'PLAYING';
+            audio.startMusic();
+        });
+
+        document.getElementById('replay-btn').addEventListener('click', () => {
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('powerup-banner').classList.add('hidden');
+            initLevel();
+            gameState = 'PLAYING';
+            audio.startMusic();
+        });
+
+        document.getElementById('mute-btn').addEventListener('click', (e) => {
+            audio.init();
+            const isMuted = audio.toggleMute();
+            e.target.textContent = isMuted ? '🔇 AUDIO: OFF' : '🔊 AUDIO: ON';
+        });
+
+        // Avvio all'apertura della pagina
+        window.onload = function () {
+            initLevel();
+            gameLoop();
+        };
+    </script>
+</body>
+</html>
